@@ -1,0 +1,6 @@
+[
+  { "name": "1-heavy-blast.jpg", "query": "?shot=blast&seed=2026" },
+  { "name": "2-slate-aim.jpg", "query": "?shot=slate&seed=2026" },
+  { "name": "3-pebble-draw.jpg", "query": "?shot=draw&seed=2026" },
+  { "name": "4-quarry-final.jpg", "query": "?shot=final&seed=2026" }
+]
