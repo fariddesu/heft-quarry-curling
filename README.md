@@ -1,5 +1,9 @@
 # HEFT — Quarry-Pit Curling: Heavy Clears Guards Early, Light Draws Soft Last · 3 Weights · 8 Ends · 3 Quarry Pits
 
+[![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/fariddesu/heft-quarry-curling/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/fariddesu/heft-quarry-curling/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+
 An original offline desktop browser curling game built for [make.fun — Make the best curling game ($100)](https://make.fun/bounty/best-curling-game-20261228-2125) (`best-curling-game-20261228-2125`).
 
 ## Core Systemic Trade-Off
