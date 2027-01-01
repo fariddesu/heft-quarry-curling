@@ -52,22 +52,25 @@ export const TEAMS = [
   { id: 1, name: 'Cobalt Seam', short: 'COBALT', color: '#2A52E4', dark: '#13287F', light: '#8FA8FF', jacket: '#2244B8' },
 ];
 
-/** The three quarry pits: each its own rock, ice speed and curl. */
+/** The three quarry pits: each its own rock, ice speed, curl and quarry-inlaid house colours. */
 export const PITS = [
   {
     id: 'ochre', name: 'Ochre Pit', ice: 1.0, curl: 1.0,
     rock: '#C99D63', rockLight: '#EBCB94', rockDark: '#86603A', strata: '#B07F48', face: '#9A7046',
-    ice0: '#E3F3EE', ice1: '#CFE9E2', iceDeep: '#6FA9A0', snow: '#F7F5EF', ringOuter: '#F2B705', ringInner: '#6B2D5C',
+    ice0: '#D4EAE4', ice1: '#B1D4CC', iceDeep: '#367270', snow: '#F4F1E8',
+    ringOuter: '#8E4F2C', ringMid: '#EDF4F2', ringInner: '#136B70', ringTrim: '#CF8F54', hogLine: '#8E4F2C',
   },
   {
     id: 'slate', name: 'Slate Pit', ice: 0.86, curl: 1.18,
     rock: '#6A737E', rockLight: '#98A2AE', rockDark: '#363C45', strata: '#525A65', face: '#474E58',
-    ice0: '#DCEFF5', ice1: '#C5E2EC', iceDeep: '#4F8EA4', snow: '#F2F5F8', ringOuter: '#F2B705', ringInner: '#6B2D5C',
+    ice0: '#CEE4ED', ice1: '#A8C8D6', iceDeep: '#2F6278', snow: '#EEF2F6',
+    ringOuter: '#354957', ringMid: '#EDF5F8', ringInner: '#16767C', ringTrim: '#B98C5A', hogLine: '#3E5869',
   },
   {
     id: 'marble', name: 'Marble Pit', ice: 1.12, curl: 0.84,
     rock: '#E3DDD2', rockLight: '#FFFDF8', rockDark: '#A69D8F', strata: '#CFC6B8', face: '#BDB3A4',
-    ice0: '#E6F4EF', ice1: '#D3EBE4', iceDeep: '#7DB3A7', snow: '#FFFFFF', ringOuter: '#F2B705', ringInner: '#6B2D5C',
+    ice0: '#D8EAE5', ice1: '#B5D4CD', iceDeep: '#3E7673', snow: '#FAF9F5',
+    ringOuter: '#7D513A', ringMid: '#F4FAF8', ringInner: '#1A6E76', ringTrim: '#D69D64', hogLine: '#7D513A',
   },
 ];
 

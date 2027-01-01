@@ -1,7 +1,7 @@
 // Deterministic screenshot scenes behind ?shot=blast|draw|slate|final. Every scene runs the real
 // physics, real brush-trail painter, real sweepers and real spray forward from an honest end state
 // so every screenshot is a genuine frame of HEFT and reproduces identically on every run.
-import { PITS, PHYSICS, SHEET } from './config.js';
+import { PITS, PHYSICS, SHEET, toScreenX, toScreenY } from './config.js';
 import { applyHogRule, deliverStone, placeStone, setPit, stepStones } from './physics.js';
 import { createMatch } from './rules.js';
 import { burstImpact, clearTrails, paintTrails, puffSweep, stepSpray } from './paint-stones.js';
@@ -28,6 +28,45 @@ function simulateSteps(stones, trail, spray, seconds, sweepActive, onImpact) {
     if (sweptStone && sweptStone.moving && sweptStone.swept && i % 4 === 0) puffSweep(spray, sweptStone);
     stepSpray(spray, PHYSICS.dt);
   }
+}
+
+/** Paint delicate residual glide arcs from earlier stones in the end so the left ice reads lived in. */
+function paintEarlierTracks(trail, paths) {
+  const ctx = trail.ctx;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const [weightId, targetY, distance, spin, sweepFrom, sweepTo] of paths) {
+    const stone = deliverStone(0, weightId, SHEET.tee, targetY, distance, spin);
+    const list = [stone];
+    const pts = [];
+    for (let i = 0; i < 420; i += 1) {
+      const t = i * PHYSICS.dt;
+      if (t > sweepTo + 0.8) break;
+      stone.swept = t > sweepFrom && t < sweepTo;
+      stepStones(list, PHYSICS.dt);
+      if (i % 6 === 0) pts.push({ x: stone.x, y: stone.y, swept: stone.swept });
+      if (!stone.moving) break;
+    }
+    if (pts.length < 2) continue;
+    // Soft translucent frosted runner track, never masking the bold active brush trail.
+    const drawArc = () => {
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const px = toScreenX(p.x);
+        const py = toScreenY(p.y);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    };
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = weightId === 'block' ? 14 : weightId === 'cobble' ? 9 : 6;
+    drawArc();
+    ctx.strokeStyle = 'rgba(18,62,72,0.16)';
+    ctx.lineWidth = 1.6;
+    drawArc();
+  }
+  ctx.restore();
 }
 
 /**
@@ -188,6 +227,13 @@ export function stageShot(name, world) {
   ];
 
   const heavyBlock = deliverStone(0, 'block', 8.35, -0.22, 16.5, 1);
+  // Delicate curved glide arcs from earlier stones already thrown in End 7 fill the left delivery lane.
+  paintEarlierTracks(world.trail, [
+    ['pebble', -1.85, 10.6, -1, 0.6, 2.2],
+    ['block', 1.45, 7.8, 1, 0.4, 1.9],
+    ['cobble', -1.05, 9.4, -1, 0.9, 2.4],
+    ['cobble', 1.15, 10.4, 1, 0.8, 2.3],
+  ]);
   match.stones.push(heavyBlock);
   // Step forward right up to and slightly past the violent impact so chips explode AND sweepers + bright brush trail shine!
   let impactTime = -1;

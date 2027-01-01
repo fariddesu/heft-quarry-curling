@@ -274,17 +274,66 @@ function paintPallet(ctx, rng, team) {
   ctx.fillStyle = 'rgba(255,255,255,0.25)';
   ctx.fillRect(left + 2, top - 2, 3, height + 4);
   for (const slot of slots) {
-    ctx.fillStyle = 'rgba(32,19,8,0.52)';
+    const notches = WEIGHTS[slot.weightId].notches;
+    ctx.fillStyle = 'rgba(26,16,7,0.62)';
     ctx.beginPath();
-    ctx.arc(slot.x, slot.y, slot.r + 3, 0, Math.PI * 2);
+    ctx.arc(slot.x, slot.y, slot.r + 3.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,248,225,0.72)';
-    ctx.setLineDash([3, 3]);
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = notches === 3 ? 'rgba(232,190,104,0.85)' : notches === 2 ? 'rgba(244,236,214,0.75)' : 'rgba(255,250,238,0.82)';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = notches === 3 ? 2.1 : 1.6;
     ctx.beginPath();
-    ctx.arc(slot.x, slot.y, slot.r + 1, 0, Math.PI * 2);
+    ctx.arc(slot.x, slot.y, slot.r + 1.2, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    // Subtle carved weight-pip inside empty recesses so spent Blocks still tell their story.
+    ctx.fillStyle = notches === 3 ? 'rgba(232,190,104,0.38)' : 'rgba(244,236,214,0.3)';
+    for (let n = 0; n < notches; n += 1) {
+      const ox = (n - (notches - 1) / 2) * (slot.r > 20 ? 9 : 6);
+      ctx.beginPath();
+      ctx.arc(slot.x + ox, slot.y, slot.r > 20 ? 2.6 : 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Single compact 3-word diegetic stencil right beneath the top pallet, aligned to each weight group.
+  const groups = [
+    { start: 0, end: 1, label: 'HEAVY', pips: 3 },
+    { start: 2, end: 4, label: 'MID', pips: 2 },
+    { start: 5, end: 7, label: 'LIGHT', pips: 1 },
+  ];
+  const stripY = top + height - 2;
+  if (team === 0) {
+    ctx.fillStyle = 'rgba(20,24,30,0.92)';
+    ctx.fillRect(left - 2, stripY, right - left + 4, 17);
+    ctx.fillStyle = 'rgba(207,143,84,0.85)';
+    ctx.fillRect(left - 2, stripY, right - left + 4, 1.5);
+    ctx.font = '800 12px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#F6F1E6';
+    for (const group of groups) {
+      const gx = (slots[group.start].x + slots[group.end].x) / 2;
+      ctx.fillText(group.label, gx, stripY + 9.5);
+    }
+    ctx.fillStyle = 'rgba(244,239,227,0.45)';
+    ctx.fillRect((slots[1].x + slots[1].r + slots[2].x - slots[2].r) / 2, stripY + 4, 1.2, 10);
+    ctx.fillRect((slots[4].x + slots[4].r + slots[5].x - slots[5].r) / 2, stripY + 4, 1.2, 10);
+    ctx.textBaseline = 'alphabetic';
+  } else {
+    // Bottom pallet echoes weight tiers visually with quiet brass pips (no extra words).
+    const botY = top - 11;
+    ctx.fillStyle = 'rgba(20,24,30,0.78)';
+    ctx.fillRect(left - 2, botY, right - left + 4, 10);
+    for (const group of groups) {
+      const gx = (slots[group.start].x + slots[group.end].x) / 2;
+      ctx.fillStyle = '#F0C86B';
+      for (let n = 0; n < group.pips; n += 1) {
+        const ox = (n - (group.pips - 1) / 2) * 6;
+        ctx.beginPath();
+        ctx.arc(gx + ox, botY + 5, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 }
 
@@ -379,13 +428,48 @@ function paintYard(ctx, rng, pit) {
   ctx.fillRect(615, y + 24, 26, 4);
 }
 
-/** The ice: pale and clear over the dark, drowned quarry floor, pebbled and veined. */
+/** Draw one branching geological ice crack: dark teal depth hairline + bright refraction edge. */
+function paintCrack(ctx, rng, startX, startY, dirX, dirY, steps, segLen, width) {
+  let x = startX;
+  let y = startY;
+  const pts = [[x, y]];
+  for (let s = 0; s < steps; s += 1) {
+    x += dirX * rng.range(segLen * 0.55, segLen * 1.15) + rng.range(-12, 12);
+    y += dirY * rng.range(segLen * 0.55, segLen * 1.15) + rng.range(-10, 10);
+    pts.push([x, y]);
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(18,58,66,0.44)';
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+  ctx.lineWidth = Math.max(0.8, width * 0.55);
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px + 1.1, py + 0.9) : ctx.lineTo(px + 1.1, py + 0.9)));
+  ctx.stroke();
+  if (steps >= 4) {
+    const mid = pts[Math.floor(pts.length * 0.5)];
+    ctx.strokeStyle = 'rgba(24,68,76,0.32)';
+    ctx.lineWidth = Math.max(0.7, width * 0.55);
+    ctx.beginPath();
+    ctx.moveTo(mid[0], mid[1]);
+    ctx.lineTo(mid[0] + rng.range(-26, 26), mid[1] + rng.range(-24, 24));
+    ctx.stroke();
+  }
+}
+
+/** The ice: clear, textured mineral ice over submerged stepped quarry stone, fractures and cliff shadow. */
 function paintIce(ctx, rng, pit) {
   const top = ICE_TOP;
   const height = ICE_BOTTOM - ICE_TOP;
-  const base = ctx.createLinearGradient(0, top, 0, top + height);
-  base.addColorStop(0, pit.ice1);
-  base.addColorStop(0.5, pit.ice0);
+  // Slightly deeper mineral tone on the left delivery end so the sheet never reads pale or empty.
+  const base = ctx.createLinearGradient(0, top, BOARDS_X, top);
+  base.addColorStop(0, shade(pit.ice1, -0.06));
+  base.addColorStop(0.32, pit.ice0);
+  base.addColorStop(0.68, pit.ice0);
   base.addColorStop(1, pit.ice1);
   ctx.fillStyle = base;
   ctx.fillRect(0, top, BOARDS_X, height);
@@ -393,106 +477,256 @@ function paintIce(ctx, rng, pit) {
   ctx.beginPath();
   ctx.rect(0, top, BOARDS_X, height);
   ctx.clip();
-  ctx.filter = 'blur(7px)';
-  for (let row = 0; row < 4; row += 1) {
-    let x = -rng.range(0, 120);
-    const ry = top + row * (height / 4) + rng.range(-10, 10);
-    while (x < W) {
-      const w = rng.range(130, 260);
+
+  // Submerged stepped ashlar quarry floor cut cleanly across 100% of the sheet (stronger depth on left).
+  const rows = 5;
+  const rowH = height / rows;
+  for (let row = 0; row < rows; row += 1) {
+    let x = -rng.range(0, 70);
+    const ry = top + row * rowH;
+    while (x < BOARDS_X) {
+      const w = rng.range(88, 168);
+      const leftBoost = x < 480 ? 0.14 : 0.0;
+      const tone = rng.range(0.09, 0.24) + leftBoost;
       ctx.fillStyle = pit.iceDeep;
-      ctx.globalAlpha = rng.range(0.1, 0.2);
-      ctx.fillRect(x, ry, w - 14, height / 4 - 12);
+      ctx.globalAlpha = tone;
+      ctx.fillRect(x + 2, ry + 2, w - 5, rowH - 5);
+      // Darker mortar seam + top-left bevel glint under the water.
+      ctx.globalAlpha = 0.14 + leftBoost * 0.5;
+      ctx.strokeStyle = '#0F363B';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, ry + 1, w - 3, rowH - 3);
+      ctx.globalAlpha = 0.18;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, ry + rowH - 4);
+      ctx.lineTo(x + 2, ry + 2);
+      ctx.lineTo(x + w - 4, ry + 2);
+      ctx.stroke();
+      // Subtle chiselled strata lines inside submerged quarry slabs on the left/mid sheet.
+      if (x < 680) {
+        ctx.globalAlpha = 0.09;
+        ctx.strokeStyle = '#0E3338';
+        const sy = ry + rng.range(0.28, 0.72) * rowH;
+        ctx.beginPath();
+        ctx.moveTo(x + 6, sy);
+        ctx.lineTo(x + w - 8, sy + rng.range(-5, 5));
+        ctx.stroke();
+      }
       x += w;
     }
   }
-  ctx.filter = 'blur(2px)';
-  ctx.globalAlpha = 0.18;
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 26;
-  for (let k = 0; k < 5; k += 1) {
-    const x0 = rng.range(0, W);
-    ctx.beginPath();
-    ctx.moveTo(x0, top);
-    ctx.lineTo(x0 - 160, top + height);
-    ctx.stroke();
-  }
-  ctx.filter = 'none';
   ctx.globalAlpha = 1;
-  ctx.lineWidth = 1;
-  for (let k = 0; k < 46; k += 1) {
-    ctx.strokeStyle = rng() < 0.6 ? 'rgba(255,255,255,0.5)' : 'rgba(40,90,95,0.18)';
-    let vx = rng() * W;
-    let vy = top + rng() * height;
+
+  // Deep cold flooded-pit gradient along the left quarry headwall so the delivery zone feels carved and grounded.
+  const leftDepth = ctx.createLinearGradient(0, top, 460, top);
+  leftDepth.addColorStop(0, 'rgba(14,52,58,0.28)');
+  leftDepth.addColorStop(0.45, 'rgba(18,64,70,0.12)');
+  leftDepth.addColorStop(1, 'rgba(18,64,70,0)');
+  ctx.fillStyle = leftDepth;
+  ctx.fillRect(0, top, 460, height);
+
+  // Diagonal cliff-wall shadows and winter sun shafts crossing the left half of the sheet.
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,38,46,0.18)';
+  ctx.beginPath();
+  ctx.moveTo(0, top);
+  ctx.lineTo(245, top);
+  ctx.lineTo(95, top + height);
+  ctx.lineTo(0, top + height);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(10,38,46,0.11)';
+  ctx.beginPath();
+  ctx.moveTo(310, top);
+  ctx.lineTo(415, top);
+  ctx.lineTo(265, top + height);
+  ctx.lineTo(160, top + height);
+  ctx.closePath();
+  ctx.fill();
+  // Crisp soft-edged pine-bough silhouette shadow dipping from the top-left rim onto the ice.
+  ctx.fillStyle = 'rgba(8,34,42,0.14)';
+  for (const [bx, by, br] of [[42, top + 6, 36], [108, top - 2, 48], [182, top + 8, 30], [285, top + 2, 34], [52, top + height - 4, 28]]) {
     ctx.beginPath();
-    ctx.moveTo(vx, vy);
-    const segments = rng.int(3, 7);
-    for (let s = 0; s < segments; s += 1) {
-      vx += rng.range(-22, 22);
-      vy += rng.range(-14, 14);
-      ctx.lineTo(vx, vy);
-    }
+    ctx.ellipse(bx, by, br * 1.35, br * 0.65, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Subtle sunlit sheen bands across the frozen surface (kept crisp, no muddy blur).
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = '#FFFFFF';
+  for (const [sx, sw] of [[250, 56], [420, 38], [670, 52], [930, 44]]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, top);
+    ctx.lineTo(sx + sw, top);
+    ctx.lineTo(sx + sw - 150, top + height);
+    ctx.lineTo(sx - 150, top + height);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Authentic curved granite glide-scratches from prior ends across the left and mid sheet.
+  for (let k = 0; k < 18; k += 1) {
+    const startX = rng.range(16, 460);
+    const startY = top + rng.range(24, height - 24);
+    const span = rng.range(120, 320);
+    const bend = rng.range(-38, 38);
+    ctx.strokeStyle = k % 3 === 0 ? 'rgba(255,255,255,0.28)' : 'rgba(26,74,82,0.1)';
+    ctx.lineWidth = rng.range(1.2, 3.2);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.quadraticCurveTo(startX + span * 0.55, startY + bend * 0.35, startX + span, startY + bend);
     ctx.stroke();
   }
-  grain(ctx, rng, 0, top, BOARDS_X, height, 16000, 'rgba(255,255,255,0.55)', 'rgba(30,70,80,0.08)');
-  const edge = ctx.createLinearGradient(0, top, 0, top + 24);
-  edge.addColorStop(0, 'rgba(10,30,40,0.32)');
-  edge.addColorStop(1, 'rgba(10,30,40,0)');
+
+  // Deep geological ice fractures explicitly anchoring the left delivery zone + mid/right sheet.
+  const fixedCracks = [
+    [14, top + 46, 1, 0.45, 7, 26, 2.0],
+    [22, top + height - 38, 1, -0.5, 6, 28, 1.9],
+    [168, top + 8, 0.55, 1, 6, 22, 1.6],
+    [245, top + height - 10, 0.7, -0.85, 6, 24, 1.7],
+    [340, top + 14, -0.35, 1, 5, 22, 1.5],
+    [102, top + height * 0.48, 0.85, 0.35, 5, 22, 1.3],
+    [388, top + height - 16, 0.5, -0.9, 5, 20, 1.4],
+    [520, top + 20, 0.4, 0.9, 5, 22, 1.4],
+    [710, top + height - 12, 0.65, -0.75, 5, 22, 1.3],
+  ];
+  for (const [cx, cy, dx, dy, st, len, w] of fixedCracks) paintCrack(ctx, rng, cx, cy, dx, dy, st, len, w);
+  for (let k = 0; k < 28; k += 1) {
+    paintCrack(ctx, rng, rng.range(10, BOARDS_X - 40), top + rng.range(16, height - 16), rng.range(-0.9, 0.9), rng.range(-0.8, 0.8), rng.int(3, 5), rng.range(12, 20), rng.range(0.9, 1.25));
+  }
+
+  // Pebbled frost drifts clinging tightly to the curb edges and corners (leaving the hack wall crisp).
+  for (let k = 0; k < 24; k += 1) {
+    const corner = k < 6;
+    const fx = corner ? rng.range(2, 34) : rng.range(24, BOARDS_X - 18);
+    const fy = corner
+      ? (k < 3 ? top + rng.range(1, 10) : top + height - rng.range(1, 10))
+      : (k % 2 === 0 ? top + rng.range(0, 7) : top + height - rng.range(0, 7));
+    ctx.fillStyle = 'rgba(242,249,248,0.44)';
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, rng.range(10, 28), rng.range(2.2, 5.2), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fine pebbled ice grain across the entire sheet (denser texture on the left).
+  grain(ctx, rng, 0, top, BOARDS_X, height, 22000, 'rgba(255,255,255,0.48)', 'rgba(18,58,66,0.12)');
+  grain(ctx, rng, 0, top, 440, height, 7500, 'rgba(255,255,255,0.34)', 'rgba(14,48,56,0.15)');
+
+  // Left-side quarry delivery apron: submerged stone threshold + worn hack scuffs.
+  ctx.fillStyle = 'rgba(20,42,48,0.28)';
+  ctx.fillRect(0, top, 12, height);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(12, top, 2, height);
+  for (let s = 0; s < 5; s += 1) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(toScreenX(SHEET.hack), toScreenY(0), 26 + s * 14, -0.75, 0.75);
+    ctx.stroke();
+  }
+
+  // Curb drop-shadows anchoring the ice inside the cut granite basin.
+  const edge = ctx.createLinearGradient(0, top, 0, top + 30);
+  edge.addColorStop(0, 'rgba(8,28,36,0.4)');
+  edge.addColorStop(1, 'rgba(8,28,36,0)');
   ctx.fillStyle = edge;
-  ctx.fillRect(0, top, BOARDS_X, 24);
-  const edgeLow = ctx.createLinearGradient(0, top + height - 18, 0, top + height);
-  edgeLow.addColorStop(0, 'rgba(10,30,40,0)');
-  edgeLow.addColorStop(1, 'rgba(10,30,40,0.22)');
+  ctx.fillRect(0, top, BOARDS_X, 30);
+  const edgeLow = ctx.createLinearGradient(0, top + height - 22, 0, top + height);
+  edgeLow.addColorStop(0, 'rgba(8,28,36,0)');
+  edgeLow.addColorStop(1, 'rgba(8,28,36,0.28)');
   ctx.fillStyle = edgeLow;
-  ctx.fillRect(0, top + height - 18, BOARDS_X, 18);
+  ctx.fillRect(0, top + height - 22, BOARDS_X, 22);
   ctx.restore();
 }
 
-/** The rings, painted under the ice: crisp edges, a little frost over them. */
+/** The rings, inlaid in quarry copper/stone and deep ice teal under clear ice. */
 function paintHouse(ctx, rng, pit) {
   const cx = toScreenX(SHEET.tee);
   const cy = toScreenY(0);
-  const colours = [pit.ringOuter, '#F7FBFA', pit.ringInner, '#F7FBFA'];
-  HOUSE_RINGS.forEach((radius, index) => {
-    ctx.fillStyle = colours[index];
+  const radii = HOUSE_RINGS.map((r) => r * VIEW.scale);
+  const colours = [pit.ringOuter, pit.ringMid, pit.ringInner, '#F7FCFB'];
+  radii.forEach((pxR, index) => {
+    const grad = ctx.createRadialGradient(cx - pxR * 0.16, cy - pxR * 0.18, pxR * 0.08, cx, cy, pxR);
+    grad.addColorStop(0, shade(colours[index], index % 2 === 0 ? 0.14 : 0.04));
+    grad.addColorStop(0.75, colours[index]);
+    grad.addColorStop(1, shade(colours[index], index % 2 === 0 ? -0.18 : -0.05));
+    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * VIEW.scale, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pxR, 0, Math.PI * 2);
     ctx.fill();
   });
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, HOUSE_RINGS[0] * VIEW.scale, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radii[0], 0, Math.PI * 2);
   ctx.clip();
-  grain(ctx, rng, cx - 170, cy - 170, 340, 340, 5000, 'rgba(255,255,255,0.4)', 'rgba(0,0,0,0.07)');
+  // Subtle mineral stone texture & ice pebble over the inlaid target rings.
+  grain(ctx, rng, cx - 172, cy - 172, 344, 344, 7200, 'rgba(255,255,255,0.34)', 'rgba(8,24,28,0.1)');
+  // Thin sheen streak passing over the submerged target rings.
+  ctx.fillStyle = 'rgba(255,255,255,0.1)';
+  ctx.beginPath();
+  ctx.moveTo(cx - 110, cy - 180);
+  ctx.lineTo(cx - 48, cy - 180);
+  ctx.lineTo(cx + 84, cy + 180);
+  ctx.lineTo(cx + 22, cy + 180);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(20,25,35,0.45)';
-  ctx.lineWidth = 1.5;
-  for (const radius of HOUSE_RINGS) {
+  // Inlaid copper/brass trim seams separating each stone ring cleanly at thumbnail scale.
+  radii.forEach((pxR, index) => {
+    ctx.strokeStyle = index === 0 ? '#3E2314' : index === 2 ? pit.ringTrim : 'rgba(18,32,38,0.55)';
+    ctx.lineWidth = index === 0 ? 3.0 : index === 2 ? 2.6 : 1.6;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * VIEW.scale, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pxR, 0, Math.PI * 2);
     ctx.stroke();
-  }
+    if (index === 0 || index === 2) {
+      ctx.strokeStyle = index === 0 ? pit.ringTrim : 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pxR - 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+  // Crisp copper button pinhole dot.
+  ctx.strokeStyle = pit.ringOuter;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 /** Centre, hog, tee and back lines, the hack, and the pit's name cut faintly into the ice. */
 function paintLines(ctx, pit) {
   const top = ICE_TOP;
   const bottom = ICE_BOTTOM;
-  ctx.fillStyle = 'rgba(40,50,70,0.45)';
+  ctx.fillStyle = 'rgba(20,44,50,0.48)';
   ctx.fillRect(0, toScreenY(0) - 1, BOARDS_X, 2);
-  ctx.fillStyle = pit.ringInner;
-  ctx.fillRect(toScreenX(SHEET.hog) - 3, top, 6, bottom - top);
-  ctx.fillStyle = 'rgba(40,50,70,0.55)';
+  // Inlaid copper/slate hog line matching the quarry house palette.
+  const hogX = toScreenX(SHEET.hog);
+  ctx.fillStyle = pit.hogLine;
+  ctx.fillRect(hogX - 3.5, top, 7, bottom - top);
+  ctx.fillStyle = pit.ringTrim;
+  ctx.fillRect(hogX - 1, top, 1.5, bottom - top);
+  ctx.fillStyle = 'rgba(20,44,50,0.58)';
   ctx.fillRect(toScreenX(SHEET.tee) - 1, top, 2, bottom - top);
   ctx.fillRect(toScreenX(SHEET.back) - 1.5, top, 3, bottom - top);
-  ctx.fillStyle = '#1D1F24';
+  // Hewn granite hack plates with iron grip bars on the left delivery end.
   const hx = toScreenX(SHEET.hack);
-  ctx.fillRect(hx - 5, toScreenY(-0.16), 10, 12);
-  ctx.fillRect(hx - 5, toScreenY(0.16) - 12, 10, 12);
+  ctx.fillStyle = '#2B3138';
+  ctx.fillRect(hx - 10, toScreenY(-0.24), 18, 44);
+  ctx.fillStyle = '#15181C';
+  ctx.fillRect(hx - 5, toScreenY(-0.17), 10, 12);
+  ctx.fillRect(hx - 5, toScreenY(0.17) - 12, 10, 12);
+  ctx.fillStyle = pit.ringTrim;
+  ctx.fillRect(hx - 10, toScreenY(-0.24), 2, 44);
   ctx.save();
-  ctx.translate(toScreenX(6.4), toScreenY(1.55));
-  ctx.font = '700 30px Georgia, serif';
+  ctx.translate(toScreenX(6.4), toScreenY(1.62));
+  ctx.font = '700 28px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(30,70,80,0.13)';
+  ctx.fillStyle = 'rgba(18,58,64,0.18)';
   ctx.fillText(pit.name.toUpperCase(), 0, 0);
   ctx.restore();
 }

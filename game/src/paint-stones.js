@@ -36,18 +36,18 @@ function stoneSprite(team, weightId) {
     ctx.fillRect(c + Math.cos(a) * d, c + Math.sin(a) * d, rng() < 0.8 ? 1 : 2, 1);
   }
   ctx.restore();
-  ctx.strokeStyle = weight.notches === 3 ? '#1F2329' : 'rgba(25,25,28,0.62)';
-  ctx.lineWidth = weight.notches === 3 ? Math.max(3.4, r * 0.14) : Math.max(1.4, r * 0.08);
+  ctx.strokeStyle = weight.notches === 3 ? '#181C22' : weight.notches === 1 ? '#F2F7F6' : 'rgba(25,25,28,0.68)';
+  ctx.lineWidth = weight.notches === 3 ? Math.max(4.0, r * 0.16) : weight.notches === 1 ? Math.max(1.8, r * 0.14) : Math.max(1.8, r * 0.1);
   ctx.beginPath();
   ctx.arc(c, c, r * 0.91, 0, Math.PI * 2);
   ctx.stroke();
   if (weight.notches === 3) {
     // Forged brass quarry rivets on Heavy Blocks so weight class pops even at 320px thumbnail.
-    ctx.fillStyle = '#F2C230';
+    ctx.fillStyle = '#F4C542';
     for (let rv = 0; rv < 8; rv += 1) {
       const ra = (rv / 8) * Math.PI * 2;
       ctx.beginPath();
-      ctx.arc(c + Math.cos(ra) * r * 0.91, c + Math.sin(ra) * r * 0.91, Math.max(1.5, r * 0.055), 0, Math.PI * 2);
+      ctx.arc(c + Math.cos(ra) * r * 0.91, c + Math.sin(ra) * r * 0.91, Math.max(1.8, r * 0.065), 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -88,11 +88,14 @@ function stoneSprite(team, weightId) {
 export function drawStoneAt(ctx, team, weightId, px, py, angle = 0, alpha = 1) {
   const sprite = stoneSprite(team, weightId);
   const r = sprite.r;
+  const weight = WEIGHTS[weightId];
+  const shadowAlpha = weight.notches === 3 ? 0.44 : weight.notches === 1 ? 0.24 : 0.34;
+  const shadowShift = weight.notches === 3 ? 0.16 : 0.1;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(8,24,30,0.32)';
+  ctx.fillStyle = `rgba(8,24,30,${shadowAlpha})`;
   ctx.beginPath();
-  ctx.ellipse(px + r * 0.12, py + r * 0.2, r * 1.04, r * 0.98, 0, 0, Math.PI * 2);
+  ctx.ellipse(px + r * shadowShift, py + r * (shadowShift + 0.08), r * 1.05, r * 0.99, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.drawImage(sprite.canvas, px - sprite.size / 2, py - sprite.size / 2);
   ctx.translate(px, py);
@@ -157,7 +160,7 @@ export function paintTrails(layer, stones) {
     layer.last.set(stone.id, { px, py });
     if (!stone.moving || !previous) continue;
     const r = stone.radius * VIEW.scale;
-    ctx.strokeStyle = 'rgba(40,85,100,0.07)';
+    ctx.strokeStyle = 'rgba(18,58,68,0.14)';
     ctx.lineWidth = Math.max(1.5, r * 0.34);
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -175,16 +178,16 @@ export function paintTrails(layer, stones) {
     const by = py + dy * ahead;
     const half = Math.max(r * 0.92, 0.21 * VIEW.scale);
     // Frosted white brushed-ice ribbon strictly centered on the running line.
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
     ctx.lineWidth = half * 1.95;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(previous.px + dx * ahead, previous.py + dy * ahead);
     ctx.lineTo(bx, by);
     ctx.stroke();
-    // Subtle glazed edge sheen so the swept corridor pops cleanly on pale ice.
-    ctx.strokeStyle = 'rgba(72,148,168,0.16)';
-    ctx.lineWidth = 2;
+    // Subtle glazed edge sheen so the swept corridor pops cleanly on rich quarry ice.
+    ctx.strokeStyle = 'rgba(30,104,122,0.24)';
+    ctx.lineWidth = 2.2;
     for (const side of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(previous.px + dx * ahead + nx * half * side, previous.py + dy * ahead + ny * half * side);
