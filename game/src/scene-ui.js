@@ -136,12 +136,13 @@ export function drawAimGuide(ctx, aim, time) {
   ctx.font = '800 14px "Trebuchet MS", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   const label = stopX > SHEET.boards ? `${zone} →` : zone;
-  const labelY = my - r - 12;
+  const labelX = mx - 24;
+  const labelY = my - r - 15;
   const w = ctx.measureText(label).width + 14;
-  ctx.fillStyle = 'rgba(20,26,34,0.78)';
-  ctx.fillRect(mx - w / 2, labelY - 15, w, 20);
+  ctx.fillStyle = 'rgba(20,26,34,0.82)';
+  ctx.fillRect(labelX - w / 2, labelY - 15, w, 20);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(label, mx, labelY);
+  ctx.fillText(label, labelX, labelY);
   drawStoneAt(ctx, aim.team, aim.weightId, sx, sy, 0);
   drawCurlArrow(ctx, sx, sy, r, aim.spin);
   if (aim.charging) {
@@ -155,12 +156,14 @@ export function drawAimGuide(ctx, aim, time) {
   }
   ctx.font = '800 13px "Trebuchet MS", "Segoe UI", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(20,26,34,0.78)';
+  ctx.fillStyle = 'rgba(20,26,34,0.84)';
   const tag = `${weight.name.toUpperCase()} · ${aim.spin > 0 ? 'CURL ↓' : 'CURL ↑'}`;
-  const tagW = ctx.measureText(tag).width + 12;
-  ctx.fillRect(sx + r + 30, sy - 10, tagW, 20);
+  const tagW = ctx.measureText(tag).width + 14;
+  const tagX = sx + r + 24;
+  const tagY = sy - r - 38;
+  ctx.fillRect(tagX, tagY, tagW, 21);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(tag, sx + r + 36, sy + 5);
+  ctx.fillText(tag, tagX + 7, tagY + 15);
 }
 
 /** A soft ring around the stone that lies shot right now. */

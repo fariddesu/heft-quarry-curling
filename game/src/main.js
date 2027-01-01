@@ -6,7 +6,7 @@ import { anyMoving, applyHogRule, deliverStone, projectedStopX, setPit, stepSton
 import { availableWeights, countEnd, createMatch, endComplete, finishEnd, takeFromRack, throwingTeam } from './rules.js';
 import { chooseThrow, wantsSweep } from './ai-skip.js';
 import { quarryCanvas } from './paint-quarry.js';
-import { burstImpact, clearTrails, createSpray, createTrailLayer, drawSpray, drawStone, drawSweepers, paintTrails, puffSweep, stepSpray } from './paint-stones.js';
+import { burstImpact, clearTrails, createSpray, createTrailLayer, drawImpactFx, drawRecoilLines, drawSpray, drawStone, drawSweepers, drawThrower, paintTrails, puffSweep, stepSpray } from './paint-stones.js';
 import { drawHudStrip } from './hud-strip.js';
 import { drawAimGuide, drawRacks, drawShotMarker } from './scene-ui.js';
 import { drawEndPlaque, drawFinal, drawHint, drawTitle } from './overlays.js';
@@ -108,6 +108,8 @@ function startNewMatch() {
   world.match = createMatch({ ends: MATCH_ENDS, hammer: 1, pitIndex: settings.pitIndex, players });
   clearTrails(world.trail);
   world.spray.bits = [];
+  world.spray.impacts = [];
+  world.sweeperOptions = undefined;
   world.endSummary = null;
   prepareTurn();
 }
@@ -242,18 +244,34 @@ function render() {
   }
 
   for (const stone of world.match.stones) {
+    if (!stone.out && stone.moving && stone !== world.activeStone) drawRecoilLines(ctx, stone);
+  }
+
+  drawImpactFx(ctx, world.spray);
+
+  for (const stone of world.match.stones) {
     if (!stone.out) drawStone(ctx, stone);
   }
 
-  if (world.activeStone && world.activeStone.moving && world.activeStone.swept) {
-    drawSweepers(ctx, world.activeStone, world.time);
+  if (world.phase === 'aim') {
+    // Draw thrower behind the stone first so the delivery stone, charge arc and curl arrow stay 100% clear.
+    drawThrower(ctx, world.aim.team, -0.22, 0.02, world.aim.targetX, world.aim.targetY, 'deliver', world.time, 0.96);
+    drawThrower(ctx, world.aim.team, 5.1, -1.18, SHEET.tee, 0, 'ready', world.time, 0.96);
+    drawAimGuide(ctx, world.aim, world.time);
+  } else if (world.phase === 'travel') {
+    // Follow-through thrower watching the shot from the hack.
+    drawThrower(ctx, world.thrower >= 0 ? world.thrower : 0, 0.28, 0.02, SHEET.tee, 0, 'watch', world.time, 0.95);
+    if (world.activeStone && world.activeStone.moving && world.activeStone.swept) {
+      drawSweepers(ctx, world.activeStone, world.time, { ...(world.sweeperOptions ?? {}), obstacles: world.match.stones });
+    }
+  } else if (world.phase === 'final') {
+    // Winning celebration & opponent sportsmanship on open ice clear of house and FINAL tablet.
+    const winTeam = world.match.scores[0] >= world.match.scores[1] ? 0 : 1;
+    drawThrower(ctx, winTeam, 6.95, 1.48, SHEET.tee, 0, 'celebrate', world.time, 1.05);
+    drawThrower(ctx, 1 - winTeam, 12.1, -1.72, SHEET.tee, 0, 'watch', world.time, 0.94);
   }
 
   drawSpray(ctx, world.spray);
-
-  if (world.phase === 'aim') {
-    drawAimGuide(ctx, world.aim, world.time);
-  }
 
   drawHudStrip(ctx, world.match, world.phase === 'title' ? -1 : world.thrower);
 

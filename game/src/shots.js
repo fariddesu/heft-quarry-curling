@@ -84,6 +84,8 @@ export function stageShot(name, world) {
   const key = (name || 'blast').toLowerCase();
   clearTrails(world.trail);
   world.spray.bits = [];
+  world.spray.impacts = [];
+  world.sweeperOptions = undefined;
   world.showHint = false;
 
   if (key === 'draw') {
@@ -115,6 +117,13 @@ export function stageShot(name, world) {
     world.phase = 'travel';
     world.thrower = 0;
     world.activeStone = hammerPebble;
+    // Clear of the Cobalt Block guard at (787,464) AND clear of the outer copper house rim (853).
+    world.sweeperOptions = {
+      poses: [
+        { bodyX: 786, bodyY: 300, padX: 830, padY: 368, side: -1, scale: 1.02 },
+        { bodyX: 694, bodyY: 448, padX: 792, padY: 398, side: 1, scale: 1.02 },
+      ],
+    };
     world.time = 3.25;
     return;
   }
@@ -247,7 +256,7 @@ export function stageShot(name, world) {
     for (const ev of events) {
       if (ev.type === 'impact') {
         if (impactTime < 0) impactTime = t;
-        burstImpact(world.spray, ev.x, ev.y, ev.speed * 1.3, Math.max(ev.a.mass, ev.b.mass));
+        burstImpact(world.spray, ev.x, ev.y, ev.speed * 1.45, Math.max(ev.a.mass, ev.b.mass));
       }
     }
     if (heavyBlock.swept && i % 3 === 0) puffSweep(world.spray, heavyBlock);
@@ -257,10 +266,31 @@ export function stageShot(name, world) {
       break;
     }
   }
+  // Anchor a crisp peak-moment starburst directly at the gap between the ploughing Block and flying guard.
+  const guard = match.stones[0];
+  world.spray.impacts = [{
+    x: (heavyBlock.x + guard.x) * 0.5,
+    y: (heavyBlock.y + guard.y) * 0.5,
+    speed: 3.9,
+    mass: heavyBlock.mass,
+    nx: 1,
+    ny: 0,
+    life: 0.42,
+    age: 0.04,
+  }];
+  // Extra shard spray around the contact seam so impact violence pops at 320px thumbnail.
+  burstImpact(world.spray, (heavyBlock.x + guard.x) * 0.5, (heavyBlock.y + guard.y) * 0.5, 3.0, heavyBlock.mass);
 
   world.match = match;
   world.phase = 'travel';
   world.thrower = 0;
   world.activeStone = heavyBlock;
+  // Pull both big sweepers cleanly left of the starburst seam (844,418) and clear of the resting red Block (722,529).
+  world.sweeperOptions = {
+    poses: [
+      { bodyX: 734, bodyY: 326, padX: 786, padY: 372, side: -1, scale: 1.06 },
+      { bodyX: 798, bodyY: 526, padX: 794, padY: 454, side: 1, scale: 1.06 },
+    ],
+  };
   world.time = 2.4;
 }
